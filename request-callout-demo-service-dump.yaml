@@ -1,0 +1,127 @@
+_format_version: "3.0"
+_info:
+  defaults: {}
+  select_tags:
+  - RequestCalloutDemo
+_workspace: demo
+services:
+- connect_timeout: 60000
+  enabled: true
+  host: httpbin.konghq.com
+  name: demo-request-callout
+  path: /anything
+  plugins:
+  - config:
+      cache:
+        cache_ttl: 300
+        memory:
+          dictionary_name: kong_db_cache
+        redis:
+          cluster_addresses: null
+          cluster_max_redirections: 5
+          cluster_nodes: null
+          connect_timeout: 2000
+          connection_is_proxied: false
+          database: 0
+          host: 127.0.0.1
+          keepalive_backlog: null
+          keepalive_pool_size: 256
+          password: password
+          port: 6379
+          read_timeout: 2000
+          send_timeout: 2000
+          sentinel_addresses: null
+          sentinel_master: null
+          sentinel_nodes: null
+          sentinel_password: null
+          sentinel_role: null
+          sentinel_username: null
+          server_name: null
+          ssl: false
+          ssl_verify: false
+          timeout: 2000
+          username: kong_admin
+        strategy: "off"
+      callouts:
+      - cache:
+          bypass: false
+        depends_on: []
+        name: gettoken
+        request:
+          body:
+            custom: {}
+            decode: true
+            forward: false
+          by_lua: kong.ctx.shared.callouts.gettoken.request.params.body = 'grant_type=client_credentials&client_id=<client-id>client_secret=d&scope=okta.myAccount.oktaApplications.read'
+          error:
+            error_response_code: 400
+            error_response_msg: service callout error
+            http_statuses: null
+            on_error: fail
+            retries: 2
+          headers:
+            custom:
+              Content-Type: application/x-www-form-urlencoded
+            forward: false
+          http_opts:
+            proxy: null
+            ssl_server_name: null
+            ssl_verify: false
+            timeouts: null
+          method: POST
+          query:
+            custom: null
+            forward: false
+          url: https://<okta-site.com>/oauth2/default/v1/token
+        response:
+          body:
+            decode: true
+            store: true
+          by_lua: null
+          headers:
+            store: true
+      upstream:
+        body:
+          custom: null
+          decode: true
+          forward: true
+        by_lua: null
+        headers:
+          custom:
+            Authorization: Bearer $(callouts.gettoken.response.body.access_token)
+          forward: true
+        query:
+          custom: null
+          forward: true
+    enabled: true
+    name: request-callout
+    protocols:
+    - grpc
+    - grpcs
+    - http
+    - https
+    tags:
+    - RequestCalloutDemo
+  port: 80
+  protocol: http
+  read_timeout: 60000
+  retries: 5
+  routes:
+  - https_redirect_status_code: 426
+    name: test-requestcallout
+    path_handling: v0
+    paths:
+    - /demo-request-callout
+    preserve_host: false
+    protocols:
+    - http
+    - https
+    regex_priority: 0
+    request_buffering: true
+    response_buffering: true
+    strip_path: true
+    tags:
+    - RequestCalloutDemo
+  tags:
+  - RequestCalloutDemo
+  write_timeout: 60000
